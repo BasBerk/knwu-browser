@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>API | Koerskaart</title>
+  <link rel="icon" href="/assets/icon.svg">
+  <script type="module" src="/assets/js/privacy.js"></script>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body class="page-api">
+  <header class="top">
+    <a class="brand" href="/"><span class="arrow" aria-hidden="true"></span>Koerskaart</a>
+    <nav aria-label="Hoofdmenu">
+      <a href="/">Kalender</a>
+      <a href="/uitslagen.html">Uitslagen</a>
+      <a href="/api.html" aria-current="page">API</a>
+    </nav>
+    <span class="updated" id="updated"></span>
+  </header>
+  <main class="doc">
+    <h1>API</h1>
+    <p>Alle gegevens op deze site zijn als JSON op te vragen, zonder sleutel. Ze worden elke nacht bijgewerkt en antwoorden worden tot 10 minuten bewaard.</p>
+    <h2>Kalender</h2>
+    <dl class="api">
+      <dt><a href="/api/events">GET /api/events</a></dt>
+      <dd>Komende wedstrijddagen met locatie, wedstrijden en categorieën. Filters: <code>category</code>, <code>discipline</code>, <code>region</code> en <code>type</code> (meer waarden met een komma), <code>gender</code> (<code>Male</code> of <code>Female</code>), <code>from</code>, <code>to</code> (<code>2027-01-31</code>) en <code>q</code>.<br>
+      Voorbeeld: <a href="/api/events?category=Klasse%203&amp;discipline=Wegwielrennen">/api/events?category=Klasse 3&amp;discipline=Wegwielrennen</a></dd>
+      <dt>GET /api/events/{id}</dt>
+      <dd>Eén wedstrijddag met alle details, en de uitslagen als die er zijn. Het nummer is hetzelfde als op mijn.knwu.nl.</dd>
+    </dl>
+    <h2>Uitslagen</h2>
+    <dl class="api">
+      <dt>GET /api/riders?q=</dt><dd>Zoekt renners op naam. Minstens 2 tekens, hoogstens 20 treffers.</dd>
+      <dt>GET /api/riders/{id}</dt><dd>Alle uitslagen van een renner.</dd>
+      <dt>GET /api/clubs?q=</dt><dd>Zoekt verenigingen op naam.</dd>
+      <dt>GET /api/clubs/{slug}</dt><dd>Alle uitslagen van een vereniging: <code>races</code> beschrijft de wedstrijden, <code>results</code> verwijst ernaar met <code>raceId</code>.</dd>
+    </dl>
+    <h2>Stand van de gegevens</h2>
+    <dl class="api"><dt><a href="/api/meta">GET /api/meta</a></dt><dd>Moment van bijwerken, seizoenen en aantallen.</dd></dl>
+    <p>Tijden van uitslagen zijn in milliseconden. Datums zijn Nederlandse tijd. Status is <code>Valid</code>, <code>DNF</code> of <code>DNS</code>. Houd bij gebruik rekening met de <a href="/privacy.html">privacy van renners</a>.</p>
+  </main>
+</body>
+</html>

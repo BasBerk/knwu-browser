@@ -221,3 +221,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# knwu-browser
+.data/
+dist/
+node_modules/
+local.settings.json
+# The Python template above ignores these two names.
+!/scripts/lib/
+!/api/lib/
+!/site/

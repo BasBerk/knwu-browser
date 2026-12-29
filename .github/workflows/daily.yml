@@ -1,0 +1,37 @@
+name: Daily update
+
+on:
+  schedule:
+    - cron: '20 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # sign in to Azure without a stored key
+
+concurrency:
+  group: knwu-data
+  cancel-in-progress: false
+
+env:
+  AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+  AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+  STORAGE_ACCOUNT: ${{ vars.STORAGE_ACCOUNT }}
+
+jobs:
+  data:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 358
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: test -n "$STORAGE_ACCOUNT" || { echo "Run infra/setup.sh first"; exit 1; }
+      - run: node scripts/scrape.mjs --mode daily
+      - run: node scripts/build.mjs
+      - run: node scripts/validate.mjs
+      - run: node scripts/publish.mjs

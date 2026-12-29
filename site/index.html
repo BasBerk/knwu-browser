@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Koerskaart: wielerwedstrijden op de kaart</title>
+  <link rel="icon" href="/assets/icon.svg">
+  <link rel="stylesheet" href="/assets/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/assets/vendor/markercluster/MarkerCluster.css">
+  <script defer src="/assets/vendor/leaflet/leaflet.js"></script>
+  <script defer src="/assets/vendor/markercluster/leaflet.markercluster.js"></script>
+  <script type="module" src="/assets/js/kalender.js"></script>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body class="page-kalender">
+  <header class="top">
+    <a class="brand" href="/"><span class="arrow" aria-hidden="true"></span>Koerskaart</a>
+    <nav aria-label="Hoofdmenu">
+      <a href="/" aria-current="page">Kalender</a>
+      <a href="/uitslagen.html">Uitslagen</a>
+      <a href="/api.html">API</a>
+    </nav>
+    <span class="updated" id="updated"></span>
+  </header>
+  <main class="cal">
+    <h1 class="sr">Wedstrijdkalender</h1>
+    <form class="filters" id="filters" role="search"></form>
+    <section class="list" id="list" aria-label="Wedstrijden">
+      <div class="listhead"><p id="count" role="status">Wedstrijden laden…</p>
+        <label class="check"><input type="checkbox" id="inview"> Alleen in kaartbeeld</label></div>
+      <ol id="items"></ol>
+    </section>
+    <section class="mapwrap" aria-label="Kaart"><div id="map"></div><ul class="legend" id="legend"></ul></section>
+    <button class="switch" id="switch" type="button">Toon lijst</button>
+    <dialog id="event" aria-labelledby="event-title"></dialog>
+  </main>
+</body>
+</html>
