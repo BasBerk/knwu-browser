@@ -1,6 +1,6 @@
 @description('Azure region. Static Web Apps supports a limited list, West Europe included.')
 param location string = resourceGroup().location
-@description('GitHub repository as owner/name; only its main branch can write data.')
+@description('GitHub repository as owner@ownerId/name@repoId, the form GitHub puts in its tokens. Only its main branch can write data.')
 param githubRepo string
 param appName string = 'knwu-browser'
 

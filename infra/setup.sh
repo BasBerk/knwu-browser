@@ -14,8 +14,10 @@ if [[ ${1:-} != renew-sas ]]; then
   echo "Creates resource group $GROUP in $LOCATION and sets secrets on $REPO."
   read -rp "Continue? [y/N] " answer
   [[ $answer == [yY] ]] || exit 1
+  # GitHub identifies a repository by name and permanent id in the tokens it gives to workflows.
+  REPO_ID=$(gh api "repos/$REPO" -q '"\(.owner.login)@\(.owner.id)/\(.name)@\(.id)"')
   az group create -n "$GROUP" -l "$LOCATION" -o none
-  az deployment group create -g "$GROUP" -n main -f infra/main.bicep -p githubRepo="$REPO" -o none
+  az deployment group create -g "$GROUP" -n main -f infra/main.bicep -p githubRepo="$REPO_ID" -o none
 fi
 
 out() { az deployment group show -g "$GROUP" -n main --query "properties.outputs.$1.value" -o tsv; }
