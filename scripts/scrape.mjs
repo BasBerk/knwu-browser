@@ -2,6 +2,7 @@
 //   --mode import   everything since importFrom that is not stored yet
 //   --mode daily    the same, plus a refetch of the last refetchDays days
 //   --minutes N      stop fetching past events after N minutes
+//   --rate N         requests per second for this run, at most 5
 //   --only 1,2      only these past event ids (development)
 //   --limit-upcoming N, --limit-past N   only the first N events (development)
 import { readFile } from 'node:fs/promises';
@@ -59,11 +60,12 @@ export async function scrape({ api, raw, settings, mode, only, limitUpcoming, li
 
 if (import.meta.main ?? process.argv[1]?.endsWith('scrape.mjs')) {
   const { values: a } = parseArgs({ options: {
-    mode: { type: 'string', default: 'daily' }, only: { type: 'string' }, 'limit-upcoming': { type: 'string' }, 'limit-past': { type: 'string' }, minutes: { type: 'string' },
+    mode: { type: 'string', default: 'daily' }, only: { type: 'string' }, 'limit-upcoming': { type: 'string' }, 'limit-past': { type: 'string' }, minutes: { type: 'string' }, rate: { type: 'string' },
   } });
   if (!['import', 'daily'].includes(a.mode)) throw new Error('--mode must be import or daily');
   const settings = JSON.parse(await readFile(new URL('../config/settings.json', import.meta.url), 'utf8'));
   if (Number(a.minutes) > 0) settings.timeBudgetMinutes = Number(a.minutes);
+  if (Number(a.rate) > 0) settings.requestsPerSecond = Math.min(Number(a.rate), 5);
   const r = await scrape({
     api: createClient(settings), raw: await openStore('raw'), settings, mode: a.mode,
     only: a.only?.split(',').map(Number), limitUpcoming: Number(a['limit-upcoming']) || undefined,

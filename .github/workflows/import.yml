@@ -7,6 +7,10 @@ on:
         description: Stop after this many minutes (at most 320); run again to resume
         type: number
         default: 320
+      rate:
+        description: Requests per second (at most 5)
+        type: number
+        default: 4
       force:
         description: Publish even if the number of results drops a lot
         type: boolean
@@ -38,7 +42,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: test -n "$STORAGE_ACCOUNT" || { echo "Run infra/setup.sh first"; exit 1; }
-      - run: node scripts/scrape.mjs --mode import --minutes ${{ inputs.minutes }}
+      - run: node scripts/scrape.mjs --mode import --minutes ${{ inputs.minutes }} --rate ${{ inputs.rate }}
       - run: node scripts/build.mjs
       - run: node scripts/validate.mjs${{ inputs.force && ' --force' || '' }}
       - run: node scripts/publish.mjs
