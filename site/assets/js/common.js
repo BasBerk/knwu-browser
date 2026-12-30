@@ -89,7 +89,8 @@ export async function openEvent(id, opts = {}) {
   const dlg = document.getElementById('event');
   const close = el('button', { class: 'close', type: 'button', 'aria-label': 'Sluiten', onclick: () => dlg.close() }, '×');
   dlg.replaceChildren(close, el('h2', { id: 'event-title' }, opts.summary?.name ?? 'Laden…'));
-  dlg.onclick = (e) => e.target === dlg && dlg.close();
+  // Braces matter: returning false here would cancel every link in the panel.
+  dlg.onclick = (e) => { if (e.target === dlg) dlg.close(); };
   dlg.onclose = () => opts.onclose?.();
   dlg.dataset.id = id;
   if (!dlg.open) dlg.showModal();
