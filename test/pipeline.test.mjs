@@ -31,6 +31,19 @@ test('build publishes only allowlisted fields', () => {
   assert.equal(files.get('events/5.json').website, 'https://www.test.nl/');
   assert.equal(files.get('meta.json').counts.results, 4);
 });
+test('latest results: newest race first, podium only, no empty races', () => {
+  const past = [raw(1, '2026-01-02T10:00:00', rows), raw(2, '2026-03-02T10:00:00', rows), raw(3, '2026-04-02T10:00:00')];
+  const latest = buildFiles({ upcoming: [], past, excluded: [2] }).get('latest.json');
+  assert.deepEqual(latest.map((r) => r.eventId), [2, 1]);
+  assert.deepEqual(latest[0].podium.map((r) => r.rider), ['Test Renner']);
+});
+test('latest results never cut an event in half', () => {
+  const big = raw(1, '2026-03-02T10:00:00', rows);
+  big.races = Array.from({ length: 205 }, (_, i) => ({ ...big.races[0], id: 1000 + i }));
+  const latest = buildFiles({ upcoming: [], past: [big, raw(2, '2026-01-02T10:00:00', rows)] }).get('latest.json');
+  assert.equal(latest.length, 205);
+  assert.ok(latest.every((r) => r.eventId === 1));
+});
 test('missing discipline comes from the event when unambiguous', () => {
   const x = raw(5, '2027-01-02T10:00:00');
   x.races.push({ ...x.races[0], id: 51, disciplineName: null });

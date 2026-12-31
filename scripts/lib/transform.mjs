@@ -75,6 +75,8 @@ const result = (r) => {
 };
 const order = (a, b) => (a.position ?? 1e9) - (b.position ?? 1e9) || a.rider.localeCompare(b.rider, 'nl') || (a.riderId ?? 0) - (b.riderId ?? 0);
 
+const LATEST = 200; // races on the opening page of the results, plus the other races of the same events
+
 /** @returns {Map<string, object>} file name -> content */
 export function buildFiles({ upcoming, past, excluded = [], now = new Date() }) {
   const files = new Map();
@@ -83,6 +85,7 @@ export function buildFiles({ upcoming, past, excluded = [], now = new Date() }) 
   const clubs = new Map();
   let resultCount = 0, raceCount = 0;
   const seasons = new Set();
+  const latest = [];
 
   for (const x of past) {
     const event = detailEvent(x);
@@ -95,6 +98,7 @@ export function buildFiles({ upcoming, past, excluded = [], now = new Date() }) 
       const field = r.results.filter((q) => q.status !== 'DNS').length;
       const info = { eventId: event.id, event: event.name, raceId: r.id, race: r.name, date: r.date, city: event.location?.city ?? '',
         discipline: r.discipline, classification: r.classification, categories: [...new Set(r.categories.map((c) => c.name))], field };
+      latest.push({ ...info, podium: r.results.filter((q) => q.position && q.position <= 3).map(({ position, riderId, rider, club, time }) => ({ position, riderId, rider, club, time })) });
       for (const q of r.results) {
         resultCount++;
         if (q.riderId) {
@@ -124,6 +128,9 @@ export function buildFiles({ upcoming, past, excluded = [], now = new Date() }) 
   files.set('events.json', events);
 
   const newest = (a, b) => b.date.localeCompare(a.date) || b.raceId - a.raceId;
+  latest.sort(newest);
+  const shown = new Set(latest.slice(0, LATEST).map((r) => r.eventId));
+  files.set('latest.json', latest.filter((r) => shown.has(r.eventId)));
   const riderIndex = [];
   for (const { latest, ...p } of [...riders.values()].sort((a, b) => a.id - b.id)) {
     p.results.sort(newest);

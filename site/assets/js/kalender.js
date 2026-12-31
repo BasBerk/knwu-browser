@@ -1,4 +1,4 @@
-import { distanceKm, eventMatches, parseFilters, raceMatches, weekend } from './shared.js';
+import { distanceKm, eventMatches, parseFilters, periods, raceMatches } from './shared.js';
 import { api, date, el, isCancelled, kind, openEvent, showUpdated, today } from './common.js';
 
 const $ = (id) => document.getElementById(id);
@@ -56,20 +56,23 @@ function buildFilters() {
   };
   const gender = el('select', { 'aria-label': 'Mannen of vrouwen', onchange: () => { f.gender = gender.value; update(); } },
     [['', 'M en V'], ['Male', 'Mannen'], ['Female', 'Vrouwen']].map(([v, t]) => el('option', { value: v }, t)));
-  const wk = weekend(today());
-  const isWk = () => f.from === wk.from && f.to === wk.to;
-  const wkBtn = el('button', { type: 'button', class: 'chip', onclick: () => { Object.assign(f, isWk() ? { from: '', to: '' } : wk); update(); } }, 'Dit weekend');
+  const { week, month } = periods(today());
+  const isPeriod = (p) => f.from === p.from && f.to === p.to;
+  const periodBtn = (p, label) => {
+    const b = el('button', { type: 'button', class: 'chip', onclick: () => { Object.assign(f, isPeriod(p) ? { from: '', to: '' } : p); update(); } }, label);
+    summaries.push(() => b.setAttribute('aria-pressed', isPeriod(p)));
+    return b;
+  };
   const near = el('select', { 'aria-label': 'Afstand tot mijn locatie', onchange: () => locate(near.value) },
     [['', 'Heel Nederland'], ['all', 'Dichtstbij eerst'], ...[10, 25, 50, 75, 100].map((n) => [n, `Binnen ${n} km van mij`])].map(([v, t]) => el('option', { value: v }, t)));
   const clear = el('button', { type: 'button', class: 'clear', onclick: () => { f = parseFilters({}); radius = 0; here = null; hereLayer?.remove(); near.value = ''; update(); } }, 'Wis filters');
   summaries.push(() => {
     gender.value = f.gender;
-    wkBtn.setAttribute('aria-pressed', isWk());
     clear.hidden = !(here || f.q || f.gender || f.from || f.to || [f.category, f.discipline, f.region, f.type].some((x) => x.length));
   });
   const more = el('button', { type: 'button', class: 'chip morebtn', 'aria-expanded': 'false', onclick: () => more.setAttribute('aria-expanded', $('filters').classList.toggle('open')) }, 'Meer filters');
   summaries.push(() => {
-    const n = [f.discipline.length, f.type.length, f.region.length, f.from && !isWk(), f.q, here].filter(Boolean).length;
+    const n = [f.discipline.length, f.type.length, f.region.length, (f.from || f.to) && !isPeriod(week) && !isPeriod(month), f.q, here].filter(Boolean).length;
     more.textContent = n ? `Meer filters (${n})` : 'Meer filters';
   });
   $('filters').append(
@@ -77,7 +80,7 @@ function buildFilters() {
     multi('discipline', 'Discipline', uniq((e) => e.races.map((r) => r.discipline))),
     multi('type', 'Soort wedstrijd', uniq((e) => e.races.map((r) => r.classification))),
     multi('region', 'Regio', uniq((e) => [e.region])),
-    wkBtn, more, el('span', { class: 'range' }, input('from', 'date', 'Vanaf'), 't/m', input('to', 'date', 'Tot en met')),
+    periodBtn(week, 'Komende 7 dagen'), periodBtn(month, 'Komende maand'), more, el('span', { class: 'range' }, input('from', 'date', 'Vanaf'), 't/m', input('to', 'date', 'Tot en met')),
     near, input('q', 'search', 'Naam, club of plaats'), clear);
   $('filters').onsubmit = (e) => e.preventDefault();
   document.addEventListener('click', (e) => { for (const d of document.querySelectorAll('.multi[open]')) if (!d.contains(e.target)) d.open = false; });
