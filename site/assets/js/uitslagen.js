@@ -125,7 +125,7 @@ try {
   else {
     const m = await metaReady;
     const n = (x) => x.toLocaleString('nl-NL');
-    $('content').append(el('p', { class: 'lead' }, m?.counts.results ? `${n(m.counts.results)} uitslagen van ${n(m.counts.riders)} renners en ${n(m.counts.clubs)} clubs, seizoen ${m.seasons.join(' en ')}.` : 'Zoek op naam om alle uitslagen van een renner of club te zien.'));
+    $('content').append(el('p', { class: 'lead' }, m?.counts.results ? `${n(m.counts.results)} uitslagen van ${n(m.counts.riders)} renners en ${n(m.counts.clubs)} clubs, seizoen ${new Intl.ListFormat('nl').format(m.seasons)}.` : 'Zoek op naam om alle uitslagen van een renner of club te zien.'));
     input.focus();
   }
 } catch (e) {

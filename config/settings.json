@@ -1,5 +1,5 @@
 {
-  "importFrom": "2024-01-01",
+  "importFrom": "2023-01-01",
   "refetchDays": 14,
   "requestsPerSecond": 2,
   "timeBudgetMinutes": 320
