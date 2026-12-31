@@ -70,12 +70,12 @@ export function formatTime(ms) {
   return `${h ? `${h}:${p(Math.floor(s / 60) % 60)}` : Math.floor(s / 60)}:${p(s % 60)}`;
 }
 
-// Saturday and Sunday of this week; on Sunday that is still the current weekend.
-export function weekend(today) {
-  const d = new Date(`${today}T12:00:00Z`);
-  const shift = d.getUTCDay() === 0 ? -1 : 6 - d.getUTCDay();
-  const iso = (n) => new Date(d.getTime() + n * 864e5).toISOString().slice(0, 10);
-  return { from: shift < 0 ? today : iso(shift), to: iso(shift + 1) };
+// Today plus six days, and today up to the same day next month (or that month's last day).
+export function periods(today) {
+  const [y, m, d] = today.split('-').map(Number);
+  const iso = (...a) => new Date(Date.UTC(...a)).toISOString().slice(0, 10);
+  const lastDay = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return { week: { from: today, to: iso(y, m - 1, d + 6) }, month: { from: today, to: iso(y, m, Math.min(d, lastDay)) } };
 }
 
 export function stats(results) {

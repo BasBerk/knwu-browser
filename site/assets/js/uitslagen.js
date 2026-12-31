@@ -47,11 +47,11 @@ document.addEventListener('click', (e) => { if (!e.target.closest('.searchbox'))
 const statRow = (s) => el('dl', { class: 'stats' }, [['Starts', s.starts], ['Zeges', s.wins], ['Podiums', s.podiums], ['Top 10', s.top10]].map(([k, v]) => el('div', {}, el('dd', {}, v), el('dt', {}, k))));
 const setTitle = (name) => { $('title').textContent = name; document.title = `${name} | Koerskaart`; };
 
-function filters(rows, onchange) {
+function filters(rows, onchange, withSeason = true) {
   const make = (label, all, values) => el('select', { 'aria-label': label, onchange }, el('option', { value: '' }, all), values.map((v) => el('option', { value: v }, v)));
   const season = make('Seizoen', 'Alle seizoenen', [...new Set(rows.map((r) => r.date.slice(0, 4)))].sort().reverse());
   const disc = make('Discipline', 'Alle disciplines', [...new Set(rows.map((r) => r.discipline))].sort());
-  return { node: el('div', { class: 'bar' }, season, disc), fits: (r) => (!season.value || r.date.startsWith(season.value)) && (!disc.value || r.discipline === disc.value) };
+  return { node: el('div', { class: 'bar' }, withSeason && season, disc), fits: (r) => (!season.value || r.date.startsWith(season.value)) && (!disc.value || r.discipline === disc.value) };
 }
 
 // Renders rows in pages; clubs can have thousands.
@@ -116,6 +116,51 @@ async function club(slug) {
   $('content').replaceChildren(flt.node, out);
 }
 
+/* ---------- latest ---------- */
+const VIEW = 'latest-view'; // the visitor's choice, kept in this browser
+const stored = () => { try { return localStorage.getItem(VIEW); } catch { return null; } };
+const store = (v) => { try { localStorage.setItem(VIEW, v); } catch { /* storage is blocked: the choice lasts until the page closes */ } };
+
+async function latest() {
+  const { items } = await api('latest');
+  const out = el('div');
+  const flt = filters(items, render, false); // only the newest races, so no choice of season
+  const view = el('select', { 'aria-label': 'Weergave', onchange: () => { store(view.value); render(); } },
+    [['event', 'Per evenement'], ['race', 'Per wedstrijd']].map(([v, t]) => el('option', { value: v }, t)));
+  view.value = stored() === 'race' ? 'race' : 'event';
+  flt.node.prepend(view);
+
+  const podium = (r) => el('ul', { class: 'mini' }, r.podium.map((x) => el('li', {}, bib(x), x.riderId ? el('a', { href: `?rider=${x.riderId}` }, x.rider) : x.rider, el('small', {}, formatTime(x.time)))));
+  const raceButton = (r, body, ...end) => el('button', { type: 'button', class: `line k-${kind(r.discipline)}`, onclick: () => openEvent(r.eventId, { raceId: r.raceId }) },
+    body, el('span', { class: 'end' }, end, el('small', {}, `${r.field} aan de start`)));
+  const raceRow = (r) => el('li', { class: 'group' }, raceButton(r, raceLine(r), el('time', {}, date(r.date, 'num'))), podium(r));
+
+  function eventRow(races, open) {
+    const [r] = races; // newest race of the event
+    const disciplines = [...new Set(races.map((x) => x.discipline))].filter(Boolean);
+    const days = new Set(races.map((x) => x.date.slice(0, 10))).size;
+    return el('li', {}, el('details', { class: 'event', open },
+      el('summary', { class: `line k-${kind(r.discipline)}` },
+        el('span', { class: 'body' }, el('strong', {}, r.event), el('span', { class: 'sub' }, [r.city, ...disciplines].filter(Boolean).join(' · '))),
+        el('span', { class: 'end' }, el('time', {}, date(r.date, 'num')), el('small', {}, `${races.length} ${races.length === 1 ? 'wedstrijd' : 'wedstrijden'}`))),
+      el('ul', { class: 'races' }, races.map((x) => el('li', {},
+        raceButton(x, el('span', { class: 'body' }, el('strong', {}, x.race), disciplines.length > 1 && el('span', { class: 'sub' }, x.discipline)), days > 1 && el('time', {}, date(x.date, 'num'))),
+        podium(x))))));
+  }
+
+  function render() {
+    const rows = items.filter(flt.fits);
+    const empty = 'Geen uitslagen met deze filters.';
+    if (view.value === 'race') { out.replaceChildren(...paged(rows, raceRow, empty)); return; }
+    const events = new Map();
+    for (const r of rows) events.set(r.eventId, [...(events.get(r.eventId) ?? []), r]);
+    const groups = [...events.values()];
+    out.replaceChildren(...paged(groups, (races) => eventRow(races, races === groups[0]), empty));
+  }
+  render();
+  $('content').append(el('h2', {}, 'Laatste uitslagen'), flt.node, out);
+}
+
 /* ---------- start ---------- */
 const q = new URLSearchParams(location.search);
 const metaReady = showUpdated();
@@ -126,7 +171,8 @@ try {
     const m = await metaReady;
     const n = (x) => x.toLocaleString('nl-NL');
     $('content').append(el('p', { class: 'lead' }, m?.counts.results ? `${n(m.counts.results)} uitslagen van ${n(m.counts.riders)} renners en ${n(m.counts.clubs)} clubs, seizoen ${new Intl.ListFormat('nl').format(m.seasons)}.` : 'Zoek op naam om alle uitslagen van een renner of club te zien.'));
-    input.focus();
+    // Search still works without this list, for example before the first build that has it.
+    if (m?.counts.results) await latest().catch(console.error);
   }
 } catch (e) {
   console.error(e);

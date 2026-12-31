@@ -149,6 +149,14 @@ address span { display: block; }
 .mini li { display: flex; align-items: center; gap: 12px; }
 .mini .bib { height: 27px; min-width: 38px; font-size: 18px; }
 .mini small { margin-left: auto; font-variant-numeric: tabular-nums; }
+.event > summary { cursor: pointer; list-style: none; }
+.event > summary::-webkit-details-marker { display: none; }
+.event > summary::before { content: ''; flex: none; width: 8px; height: 8px; border: solid var(--soft); border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+.event[open] > summary::before { transform: rotate(45deg); }
+.event[open] > summary { background: var(--bg); }
+.races > li { border-top: 1px solid var(--line); }
+.races .line { padding-left: 35px; }
+.races .mini { padding-left: 40px; }
 .btn.more { margin-top: 14px; }
 .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
 .tabs button { background: none; border: 0; border-bottom: 4px solid transparent; padding: 6px 10px; font-weight: 600; color: var(--soft); }

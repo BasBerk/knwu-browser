@@ -47,10 +47,10 @@ test('time in milliseconds', () => {
   assert.equal(s.formatTime(3723000), '1:02:03');
   assert.equal(s.formatTime(0), '');
 });
-test('weekend', () => {
-  assert.deepEqual(s.weekend('2026-12-29'), { from: '2027-01-02', to: '2027-01-03' });
-  assert.deepEqual(s.weekend('2027-01-02'), { from: '2027-01-02', to: '2027-01-03' });
-  assert.deepEqual(s.weekend('2027-01-03'), { from: '2027-01-03', to: '2027-01-03' });
+test('coming week and month', () => {
+  assert.deepEqual(s.periods('2026-12-31'), { week: { from: '2026-12-31', to: '2027-01-06' }, month: { from: '2026-12-31', to: '2027-01-31' } });
+  assert.equal(s.periods('2027-01-31').month.to, '2027-02-28');
+  assert.equal(s.periods('2028-01-31').month.to, '2028-02-29');
 });
 test('search ranks and ignores accents', () => {
   const idx = [{ name: 'Tim Andre', results: 9 }, { name: 'André Bos', results: 1 }, { name: 'Alexandre Vos', results: 5 }];
