@@ -135,11 +135,11 @@ async function latest() {
     body, el('span', { class: 'end' }, end, el('small', {}, `${r.field} aan de start`)));
   const raceRow = (r) => el('li', { class: 'group' }, raceButton(r, raceLine(r), el('time', {}, date(r.date, 'num'))), podium(r));
 
-  function eventRow(races, open) {
+  function eventRow(races) {
     const [r] = races; // newest race of the event
     const disciplines = [...new Set(races.map((x) => x.discipline))].filter(Boolean);
     const days = new Set(races.map((x) => x.date.slice(0, 10))).size;
-    return el('li', {}, el('details', { class: 'event', open },
+    return el('li', {}, el('details', { class: 'event' },
       el('summary', { class: `line k-${kind(r.discipline)}` },
         el('span', { class: 'body' }, el('strong', {}, r.event), el('span', { class: 'sub' }, [r.city, ...disciplines].filter(Boolean).join(' · '))),
         el('span', { class: 'end' }, el('time', {}, date(r.date, 'num')), el('small', {}, `${races.length} ${races.length === 1 ? 'wedstrijd' : 'wedstrijden'}`))),
@@ -154,8 +154,7 @@ async function latest() {
     if (view.value === 'race') { out.replaceChildren(...paged(rows, raceRow, empty)); return; }
     const events = new Map();
     for (const r of rows) events.set(r.eventId, [...(events.get(r.eventId) ?? []), r]);
-    const groups = [...events.values()];
-    out.replaceChildren(...paged(groups, (races) => eventRow(races, races === groups[0]), empty));
+    out.replaceChildren(...paged([...events.values()], eventRow, empty));
   }
   render();
   $('content').append(el('h2', {}, 'Laatste uitslagen'), flt.node, out);
