@@ -7,6 +7,8 @@
     "Content-Security-Policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; img-src 'self' data: https://tile.openstreetmap.org; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
   },
   "routes": [
+    { "route": "/renner/*", "rewrite": "/uitslagen.html" },
+    { "route": "/club/*", "rewrite": "/uitslagen.html" },
     { "route": "/assets/vendor/*", "headers": { "Cache-Control": "public, max-age=604800" } }
   ]
 }

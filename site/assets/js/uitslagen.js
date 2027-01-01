@@ -1,5 +1,5 @@
 import { breakdown, bySeason, byWins, formatTime, profile, stats } from './shared.js';
-import { api, bib, date, el, kind, openEvent, percent, showUpdated, statRow, table } from './common.js';
+import { api, bib, clubUrl, date, el, kind, openEvent, percent, profileOf, riderUrl, showUpdated, statRow, table } from './common.js';
 import { siteName } from './config.js';
 import { clubCard, riderCard, shareButton } from './share.js';
 
@@ -29,8 +29,8 @@ async function find() {
     const opt = (href, name, sub) => el('a', { href, role: 'option', id: `hit-${n++}`, 'aria-selected': 'false' }, name, el('small', {}, sub));
     const count = (r) => `${r.results} ${r.results === 1 ? 'uitslag' : 'uitslagen'}`;
     const nodes = [
-      clubs.items.length > 0 && el('p', { role: 'presentation' }, 'Clubs'), clubs.items.slice(0, 6).map((c) => opt(`?club=${c.slug}`, c.name, count(c))),
-      riders.items.length > 0 && el('p', { role: 'presentation' }, 'Renners'), riders.items.map((r) => opt(`?rider=${r.id}`, r.name, [r.club, count(r)].filter(Boolean).join(' · '))),
+      clubs.items.length > 0 && el('p', { role: 'presentation' }, 'Clubs'), clubs.items.slice(0, 6).map((c) => opt(clubUrl(c.slug), c.name, count(c))),
+      riders.items.length > 0 && el('p', { role: 'presentation' }, 'Renners'), riders.items.map((r) => opt(riderUrl(r.id), r.name, [r.club, count(r)].filter(Boolean).join(' · '))),
     ].flat().filter(Boolean);
     hits.replaceChildren(...(nodes.length ? nodes : [el('p', {}, 'Niets gevonden. Controleer de spelling of zoek op een deel van de naam.')]));
     active = -1;
@@ -91,7 +91,7 @@ async function rider(id) {
   // Data from before the first build with statistics has no rivals.
   const tabs = makeTabs([['results', 'Uitslagen'], ['numbers', 'Cijfers'], p.rivals && ['rivals', 'Duels']].filter(Boolean), (k) => { tab = k; render(); });
   const duels = () => (p.rivals.length ? [el('p', { class: 'note' }, 'De renners die het vaakst in dezelfde uitslag staan, vanaf 3 keer. Over alle seizoenen en disciplines; de filters gelden hier niet.'),
-    table(['Tegenstander', 'Duels', 'Ervoor', 'Erachter'], p.rivals.map((r) => [[el('a', { href: `?rider=${r.id}` }, r.name), r.club && el('small', { class: 'under' }, r.club)], r.met, r.ahead, r.behind]))]
+    table(['Tegenstander', 'Duels', 'Ervoor', 'Erachter'], p.rivals.map((r) => [[el('a', { href: riderUrl(r.id) }, r.name), r.club && el('small', { class: 'under' }, r.club)], r.met, r.ahead, r.behind]))]
     : [el('p', { class: 'msg' }, 'Nog geen tegenstander die deze renner 3 keer of vaker trof.')]);
   function render() {
     const rows = p.results.filter(flt.fits);
@@ -104,7 +104,7 @@ async function rider(id) {
   }
   render();
   flt.node.append(shareButton(() => { const rows = p.results.filter(flt.fits); return riderCard(p, rows, stats(rows), flt.label()); }));
-  $('content').replaceChildren(el('p', { class: 'lead' }, p.clubSlug ? el('a', { href: `?club=${p.clubSlug}` }, p.club) : p.club || 'Geen club bekend'), flt.node, out);
+  $('content').replaceChildren(el('p', { class: 'lead' }, p.clubSlug ? el('a', { href: clubUrl(p.clubSlug) }, p.club) : p.club || 'Geen club bekend'), flt.node, out);
 }
 
 /* ---------- club ---------- */
@@ -117,7 +117,7 @@ async function club(slug) {
   let tab = 'results';
   const tabs = makeTabs([['results', 'Uitslagen'], ['riders', 'Renners'], ['numbers', 'Cijfers']], (k) => { tab = k; render(); });
   const withRace = (rows) => rows.map((r) => ({ ...r, date: races.get(r.raceId).date, discipline: races.get(r.raceId).discipline }));
-  const riderLink = (r) => (r.riderId ? el('a', { href: `?rider=${r.riderId}` }, r.rider) : r.rider);
+  const riderLink = (r) => (r.riderId ? el('a', { href: riderUrl(r.riderId) }, r.rider) : r.rider);
   function render() {
     markTab(tabs, tab);
     const rows = c.results.filter((r) => flt.fits(races.get(r.raceId)));
@@ -159,7 +159,7 @@ async function latest() {
   view.value = stored() === 'race' ? 'race' : 'event';
   flt.node.prepend(view);
 
-  const podium = (r) => el('ul', { class: 'mini' }, r.podium.map((x) => el('li', {}, bib(x), x.riderId ? el('a', { href: `?rider=${x.riderId}` }, x.rider) : x.rider, el('small', {}, formatTime(x.time)))));
+  const podium = (r) => el('ul', { class: 'mini' }, r.podium.map((x) => el('li', {}, bib(x), x.riderId ? el('a', { href: riderUrl(x.riderId) }, x.rider) : x.rider, el('small', {}, formatTime(x.time)))));
   const raceButton = (r, body, ...end) => el('button', { type: 'button', class: `line k-${kind(r.discipline)}`, onclick: () => openEvent(r.eventId, { raceId: r.raceId }) },
     body, el('span', { class: 'end' }, end, el('small', {}, `${r.field} aan de start`)));
   const raceRow = (r) => el('li', { class: 'group' }, raceButton(r, raceLine(r), el('time', {}, date(r.date, 'num'))), podium(r));
@@ -190,11 +190,13 @@ async function latest() {
 }
 
 /* ---------- start ---------- */
-const q = new URLSearchParams(location.search);
+const shown = profileOf(location);
+// Older links get the new address, so sharing and visitor statistics use one address per profile.
+if (shown?.id && location.search) history.replaceState(null, '', (shown.type === 'renner' ? riderUrl : clubUrl)(shown.id) + location.hash);
 const metaReady = showUpdated();
 try {
-  if (q.has('rider')) await rider(encodeURIComponent(q.get('rider')));
-  else if (q.has('club')) await club(encodeURIComponent(q.get('club')));
+  if (shown?.type === 'renner') await rider(shown.id);
+  else if (shown?.type === 'club') await club(shown.id);
   else {
     const m = await metaReady;
     const n = (x) => x.toLocaleString('nl-NL');
