@@ -1,5 +1,6 @@
 {
   "importFrom": "2023-01-01",
+  "viewsFrom": "2027-01-02",
   "refetchDays": 14,
   "requestsPerSecond": 2,
   "timeBudgetMinutes": 320

@@ -1,5 +1,5 @@
 import { breakdown, bySeason, byWins, formatTime, profile, stats } from './shared.js';
-import { api, bib, clubUrl, date, el, kind, openEvent, percent, profileOf, riderUrl, showUpdated, statRow, table } from './common.js';
+import { api, bib, clubUrl, date, el, kind, openEvent, number, percent, profileOf, riderUrl, showUpdated, statRow, table } from './common.js';
 import { siteName } from './config.js';
 import { clubCard, riderCard, shareButton } from './share.js';
 
@@ -108,6 +108,12 @@ async function rider(id) {
 }
 
 /* ---------- club ---------- */
+function viewLine(v) {
+  if (!v) return null; // not viewed yet, or data from before the first count
+  const times = (n) => `${number(n)} keer`;
+  return el('p', { class: 'note' }, 'Deze pagina is ', [`${times(v.week)} bekeken in de laatste 7 dagen`, v.month != null && `${times(v.month)} in 30 dagen`, v.year != null && `${times(v.year)} in een jaar`].filter(Boolean).join(', '),
+    `. Drukste dag: ${date(v.best.date, 'num')}, ${times(v.best.views)}.`);
+}
 async function club(slug) {
   const c = await api(`clubs/${slug}`);
   setTitle(c.name);
@@ -142,7 +148,7 @@ async function club(slug) {
   }
   render();
   flt.node.append(shareButton(() => { const rows = withRace(c.results.filter((r) => flt.fits(races.get(r.raceId)))); return clubCard(c, rows, stats(rows), flt.label()); }));
-  $('content').replaceChildren(flt.node, out);
+  $('content').replaceChildren(...[viewLine(c.views), flt.node, out].filter(Boolean));
 }
 
 /* ---------- latest ---------- */
