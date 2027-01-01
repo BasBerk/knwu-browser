@@ -18,6 +18,7 @@ After that, `daily.yml` runs every night. It refreshes all upcoming events, and 
 Rider, club and statistics pages have a share button. `site/assets/js/share.js` draws the image in the browser (1080x1920 story, 1080x1350 post) and passes it to the phone's share menu; no social network code is loaded. The images carry `siteName` from `site/assets/js/config.js`.
 
 ## Maintenance
+- **Visitor statistics**: the Cloudflare Web Analytics snippet is set in the Azure portal (Static Web App, Configuration), not in this repository. The Content Security Policy in `site/staticwebapp.config.json` allows it.
 - **Remove a rider**: add the number from the rider page URL to `config/exclude.json`, push, and run `daily.yml`. The rider disappears from the site and the API. The private `raw` container still holds the source data.
 - **API access expires after a year**: run `infra/setup.sh renew-sas`.
 - **GitHub pauses scheduled workflows** in public repositories after 60 days without activity. The site turns its update time yellow after 3 days without new data.
