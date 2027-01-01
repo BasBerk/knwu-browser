@@ -1,4 +1,5 @@
 import { api, date, el, kind, number, openEvent, percent, showUpdated, statRow, table } from './common.js';
+import { overviewCard, shareButton } from './share.js';
 
 const content = document.getElementById('content');
 const months = Array.from({ length: 12 }, (_, i) => new Intl.DateTimeFormat('nl-NL', { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, i, 1))));
@@ -19,9 +20,12 @@ function show(groups) {
   const season = select('Seizoen', 'Alle seizoenen', values('season').reverse());
   const discipline = select('Discipline', 'Alle disciplines', values('discipline'));
   const out = el('div');
+  const current = () => groups.find((x) => x.season === season.value && x.discipline === discipline.value);
+  const share = shareButton(() => overviewCard(current(), [season.value ? `Seizoen ${season.value}` : 'Alle seizoenen', discipline.value || 'Alle disciplines'].join(' · ')));
 
   function render() {
-    const g = groups.find((x) => x.season === season.value && x.discipline === discipline.value);
+    const g = current();
+    share.hidden = !g;
     if (!g) { out.replaceChildren(el('p', { class: 'msg' }, 'Geen uitslagen met deze filters.')); return; }
     const split = discipline.value ? [] : groups.filter((x) => x.season === season.value && x.discipline).sort((a, b) => b.starts - a.starts);
     const club = (c) => c && el('small', { class: 'under' }, c);
@@ -42,7 +46,7 @@ function show(groups) {
     ].filter(Boolean));
   }
   render();
-  content.replaceChildren(el('div', { class: 'bar' }, season, discipline), out);
+  content.replaceChildren(el('div', { class: 'bar' }, season, discipline, share), out);
 }
 
 showUpdated();

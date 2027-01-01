@@ -1,5 +1,7 @@
 import { breakdown, bySeason, byWins, formatTime, profile, stats } from './shared.js';
 import { api, bib, date, el, kind, openEvent, percent, showUpdated, statRow, table } from './common.js';
+import { siteName } from './config.js';
+import { clubCard, riderCard, shareButton } from './share.js';
 
 const $ = (id) => document.getElementById(id);
 const PAGE = 40;
@@ -57,13 +59,14 @@ function breakdowns(rows, withRiders) {
   return [el('h2', {}, 'Per seizoen'), make('Seizoen', bySeason(rows)),
     el('h2', {}, 'Per discipline'), make('Discipline', breakdown(rows, (r) => r.discipline).sort((a, b) => b.starts - a.starts))];
 }
-const setTitle = (name) => { $('title').textContent = name; document.title = `${name} | Koerskaart`; };
+const setTitle = (name) => { $('title').textContent = name; document.title = `${name} | ${siteName}`; };
 
 function filters(rows, onchange, withSeason = true) {
   const make = (label, all, values) => el('select', { 'aria-label': label, onchange }, el('option', { value: '' }, all), values.map((v) => el('option', { value: v }, v)));
   const season = make('Seizoen', 'Alle seizoenen', [...new Set(rows.map((r) => r.date.slice(0, 4)))].sort().reverse());
   const disc = make('Discipline', 'Alle disciplines', [...new Set(rows.map((r) => r.discipline))].sort());
-  return { node: el('div', { class: 'bar' }, withSeason && season, disc), fits: (r) => (!season.value || r.date.startsWith(season.value)) && (!disc.value || r.discipline === disc.value) };
+  return { node: el('div', { class: 'bar' }, withSeason && season, disc), fits: (r) => (!season.value || r.date.startsWith(season.value)) && (!disc.value || r.discipline === disc.value),
+    label: () => [season.value ? `Seizoen ${season.value}` : 'Alle seizoenen', disc.value || 'Alle disciplines'].join(' · ') };
 }
 
 // Renders rows in pages; clubs can have thousands.
@@ -100,6 +103,7 @@ async function rider(id) {
     out.replaceChildren(counts(s), tabs, ...{ results, numbers, rivals: duels }[tab]());
   }
   render();
+  flt.node.append(shareButton(() => { const rows = p.results.filter(flt.fits); return riderCard(p, rows, stats(rows), flt.label()); }));
   $('content').replaceChildren(el('p', { class: 'lead' }, p.clubSlug ? el('a', { href: `?club=${p.clubSlug}` }, p.club) : p.club || 'Geen club bekend'), flt.node, out);
 }
 
@@ -112,6 +116,7 @@ async function club(slug) {
   const flt = filters(c.races, render);
   let tab = 'results';
   const tabs = makeTabs([['results', 'Uitslagen'], ['riders', 'Renners'], ['numbers', 'Cijfers']], (k) => { tab = k; render(); });
+  const withRace = (rows) => rows.map((r) => ({ ...r, date: races.get(r.raceId).date, discipline: races.get(r.raceId).discipline }));
   const riderLink = (r) => (r.riderId ? el('a', { href: `?rider=${r.riderId}` }, r.rider) : r.rider);
   function render() {
     markTab(tabs, tab);
@@ -127,7 +132,7 @@ async function club(slug) {
         el('ul', { class: 'mini' }, rs.map((x) => el('li', {}, bib(x), riderLink(x), el('small', {}, formatTime(x.time))))));
       }, 'Geen uitslagen met deze filters.');
     } else if (tab === 'numbers') {
-      list = breakdowns(rows.map((r) => ({ ...r, date: races.get(r.raceId).date, discipline: races.get(r.raceId).discipline })), true);
+      list = breakdowns(withRace(rows), true);
     } else {
       for (const r of rows) { const k = r.riderId ?? r.rider; by.set(k, [...(by.get(k) ?? []), r]); }
       const people = [...by.values()].map((rs) => ({ r: rs[0], s: stats(rs) })).sort((a, b) => byWins(a.s, b.s) || a.r.rider.localeCompare(b.r.rider, 'nl'));
@@ -136,6 +141,7 @@ async function club(slug) {
     out.replaceChildren(counts(stats(rows)), tabs, ...list);
   }
   render();
+  flt.node.append(shareButton(() => { const rows = withRace(c.results.filter((r) => flt.fits(races.get(r.raceId)))); return clubCard(c, rows, stats(rows), flt.label()); }));
   $('content').replaceChildren(flt.node, out);
 }
 
