@@ -120,3 +120,16 @@ export async function openEvent(id, opts = {}) {
   if (opts.raceId) document.getElementById(`race-${opts.raceId}`)?.scrollIntoView({ block: 'start' });
   else dlg.scrollTop = 0;
 }
+
+/* ---------- statistics ---------- */
+export const percent = (x) => (x == null ? '–' : `${Math.round(x * 100)}%`);
+export const number = (x) => x.toLocaleString('nl-NL');
+export function statRow(pairs) {
+  const dl = el('dl', { class: 'stats' }, pairs.map(([k, v]) => el('div', {}, el('dd', {}, String(v)), el('dt', {}, k))));
+  dl.style.setProperty('--n', pairs.length);
+  return dl;
+}
+// The first column is text, the others are numbers.
+export const table = (head, rows) => el('div', { class: 'scroll' }, el('table', { class: 'people' },
+  el('thead', {}, el('tr', {}, head.map((h, i) => el('th', { class: i ? 'num' : null }, h)))),
+  el('tbody', {}, rows.map((cells) => el('tr', {}, cells.map((c, i) => el('td', { class: i ? 'num' : null }, typeof c === 'number' ? number(c) : c)))))));

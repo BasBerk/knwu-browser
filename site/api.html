@@ -15,6 +15,7 @@
     <nav aria-label="Hoofdmenu">
       <a href="/">Kalender</a>
       <a href="/uitslagen.html">Uitslagen</a>
+      <a href="/statistieken.html">Statistieken</a>
       <a href="/api.html" aria-current="page">API</a>
     </nav>
     <span class="updated" id="updated"></span>
@@ -34,10 +35,12 @@
     <dl class="api">
       <dt><a href="/api/latest">GET /api/latest</a></dt><dd>De 200 nieuwste wedstrijden met uitslag, aangevuld met de andere wedstrijden van dezelfde evenementen. Met de eerste drie renners.</dd>
       <dt>GET /api/riders?q=</dt><dd>Zoekt renners op naam. Minstens 2 tekens, hoogstens 20 treffers.</dd>
-      <dt>GET /api/riders/{id}</dt><dd>Alle uitslagen van een renner.</dd>
+      <dt>GET /api/riders/{id}</dt><dd>Alle uitslagen van een renner. <code>rivals</code> bevat de 10 renners tegen wie het vaakst is gereden, vanaf 3 duels: <code>met</code> is het aantal duels, <code>ahead</code> en <code>behind</code> hoe vaak de renner ervoor en erachter eindigde.</dd>
       <dt>GET /api/clubs?q=</dt><dd>Zoekt verenigingen op naam.</dd>
       <dt>GET /api/clubs/{slug}</dt><dd>Alle uitslagen van een vereniging: <code>races</code> beschrijft de wedstrijden, <code>results</code> verwijst ernaar met <code>raceId</code>.</dd>
     </dl>
+    <h2>Statistieken</h2>
+    <dl class="api"><dt><a href="/api/stats">GET /api/stats</a></dt><dd>Aantallen, starts per maand en ranglijsten in <code>groups</code>, per seizoen en discipline. Een lege <code>season</code> of <code>discipline</code> staat voor alle.</dd></dl>
     <h2>Stand van de gegevens</h2>
     <dl class="api"><dt><a href="/api/meta">GET /api/meta</a></dt><dd>Moment van bijwerken, seizoenen en aantallen.</dd></dl>
     <p>Tijden van uitslagen zijn in milliseconden. Datums zijn Nederlandse tijd. Status is <code>Valid</code>, <code>DNF</code> of <code>DNS</code>. Houd bij gebruik rekening met de <a href="/privacy.html">privacy van renners</a>.</p>

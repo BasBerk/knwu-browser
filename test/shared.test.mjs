@@ -60,3 +60,13 @@ test('search ranks and ignores accents', () => {
 test('stats', () => {
   assert.deepEqual(s.stats([{ position: 1, status: 'Valid' }, { position: 3, status: 'Valid' }, { position: null, status: 'DNF' }, { position: null, status: 'DNS' }]), { starts: 3, wins: 1, podiums: 2, top10: 2 });
 });
+test('profile', () => {
+  const rows = [{ position: 1, status: 'Valid', field: 11 }, { position: 6, status: 'Valid', field: 11 }, { position: 1, status: 'Valid', field: 1 }, { position: null, status: 'DNF', field: 11 }, { position: null, status: 'DNS', field: 11 }];
+  assert.deepEqual(s.profile(rows), { starts: 4, wins: 2, podiums: 2, top10: 3, best: 1, dnfRate: 0.25, beaten: 0.75 });
+  assert.deepEqual(s.profile([]), { starts: 0, wins: 0, podiums: 0, top10: 0, best: null, dnfRate: null, beaten: null });
+});
+test('per season: newest first, riders counted once', () => {
+  const r = (date, riderId, status = 'Valid') => ({ date, riderId, status, position: status === 'Valid' ? 1 : null, field: 2 });
+  const out = s.bySeason([r('2025-01-01', 1), r('2026-01-01', 1), r('2026-02-01', 1), r('2026-02-01', 2), r('2026-02-01', 3, 'DNS')]);
+  assert.deepEqual(out.map((x) => [x.key, x.starts, x.riders]), [['2026', 3, 2], ['2025', 1, 1]]);
+});

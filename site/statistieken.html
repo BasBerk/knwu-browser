@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Statistieken | Koerskaart</title>
+  <link rel="icon" href="/assets/icon.svg">
+  <script type="module" src="/assets/js/statistieken.js"></script>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body class="page-statistieken">
+  <header class="top">
+    <a class="brand" href="/"><span class="arrow" aria-hidden="true"></span>Koerskaart</a>
+    <nav aria-label="Hoofdmenu">
+      <a href="/">Kalender</a>
+      <a href="/uitslagen.html">Uitslagen</a>
+      <a href="/statistieken.html" aria-current="page">Statistieken</a>
+      <a href="/api.html">API</a>
+    </nav>
+    <span class="updated" id="updated"></span>
+  </header>
+  <main class="res">
+    <h1 id="title">Statistieken</h1>
+    <div id="content" aria-live="polite"></div>
+    <dialog id="event" aria-labelledby="event-title"></dialog>
+  </main>
+  <footer class="foot"><p>Uitslagen komen van <a href="https://mijn.knwu.nl/results/events">mijn.knwu.nl</a>. Dit is geen site van de KNWU. <a href="/privacy.html">Privacy en verwijderen</a></p></footer>
+</body>
+</html>

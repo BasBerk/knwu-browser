@@ -1,5 +1,5 @@
-import { formatTime, stats } from './shared.js';
-import { api, bib, date, el, kind, openEvent, showUpdated } from './common.js';
+import { breakdown, bySeason, byWins, formatTime, profile, stats } from './shared.js';
+import { api, bib, date, el, kind, openEvent, percent, showUpdated, statRow, table } from './common.js';
 
 const $ = (id) => document.getElementById(id);
 const PAGE = 40;
@@ -44,7 +44,19 @@ input.onkeydown = (e) => {
 document.addEventListener('click', (e) => { if (!e.target.closest('.searchbox')) show(false); });
 
 /* ---------- shared parts ---------- */
-const statRow = (s) => el('dl', { class: 'stats' }, [['Starts', s.starts], ['Zeges', s.wins], ['Podiums', s.podiums], ['Top 10', s.top10]].map(([k, v]) => el('div', {}, el('dd', {}, v), el('dt', {}, k))));
+const counts = (s) => statRow([['Starts', s.starts], ['Zeges', s.wins], ['Podiums', s.podiums], ['Top 10', s.top10]]);
+const makeTabs = (names, onpick) => el('div', { class: 'tabs' }, names.map(([k, t]) => el('button', { type: 'button', 'data-tab': k, onclick: () => onpick(k) }, t)));
+const markTab = (tabs, tab) => { for (const b of tabs.children) b.setAttribute('aria-pressed', b.dataset.tab === tab); };
+const FIELD_NOTE = 'Veld verslagen is het gemiddelde deel van de deelnemers dat achter de renner eindigde. Het telt het hele startveld, ook als categorieën samen reden.';
+
+// Two tables: per season and per discipline. With riders: also how many different riders started.
+function breakdowns(rows, withRiders) {
+  const make = (label, groups) => table([label, withRiders && 'Renners', 'Starts', 'Zeges', 'Podiums', 'Top 10', 'Uitval', !withRiders && 'Veld verslagen'].filter(Boolean),
+    groups.map((g) => [g.key || 'Onbekend', withRiders && g.riders, g.starts, g.wins, g.podiums, g.top10, percent(g.dnfRate), !withRiders && percent(g.beaten)].filter((c) => c !== false)));
+  if (!rows.length) return [el('p', { class: 'msg' }, 'Geen uitslagen met deze filters.')];
+  return [el('h2', {}, 'Per seizoen'), make('Seizoen', bySeason(rows)),
+    el('h2', {}, 'Per discipline'), make('Discipline', breakdown(rows, (r) => r.discipline).sort((a, b) => b.starts - a.starts))];
+}
 const setTitle = (name) => { $('title').textContent = name; document.title = `${name} | Koerskaart`; };
 
 function filters(rows, onchange, withSeason = true) {
@@ -72,10 +84,20 @@ async function rider(id) {
   setTitle(p.name);
   const out = el('div');
   const flt = filters(p.results, render);
+  let tab = 'results';
+  // Data from before the first build with statistics has no rivals.
+  const tabs = makeTabs([['results', 'Uitslagen'], ['numbers', 'Cijfers'], p.rivals && ['rivals', 'Duels']].filter(Boolean), (k) => { tab = k; render(); });
+  const duels = () => (p.rivals.length ? [el('p', { class: 'note' }, 'De renners die het vaakst in dezelfde uitslag staan, vanaf 3 keer. Over alle seizoenen en disciplines; de filters gelden hier niet.'),
+    table(['Tegenstander', 'Duels', 'Ervoor', 'Erachter'], p.rivals.map((r) => [[el('a', { href: `?rider=${r.id}` }, r.name), r.club && el('small', { class: 'under' }, r.club)], r.met, r.ahead, r.behind]))]
+    : [el('p', { class: 'msg' }, 'Nog geen tegenstander die deze renner 3 keer of vaker trof.')]);
   function render() {
     const rows = p.results.filter(flt.fits);
-    out.replaceChildren(statRow(stats(rows)), ...paged(rows, (r) => el('li', {}, el('button', { type: 'button', class: `line k-${kind(r.discipline)}`, onclick: () => openEvent(r.eventId, { raceId: r.raceId, focus: (x) => x.riderId === p.id }) },
-      bib(r), raceLine(r), el('span', { class: 'end' }, el('time', {}, date(r.date, 'num')), el('small', {}, [r.position && `van ${r.field}`, formatTime(r.time)].filter(Boolean).join(' · '))))), 'Geen uitslagen met deze filters.'));
+    const s = profile(rows);
+    markTab(tabs, tab);
+    const results = () => paged(rows, (r) => el('li', {}, el('button', { type: 'button', class: `line k-${kind(r.discipline)}`, onclick: () => openEvent(r.eventId, { raceId: r.raceId, focus: (x) => x.riderId === p.id }) },
+      bib(r), raceLine(r), el('span', { class: 'end' }, el('time', {}, date(r.date, 'num')), el('small', {}, [r.position && `van ${r.field}`, formatTime(r.time)].filter(Boolean).join(' · '))))), 'Geen uitslagen met deze filters.');
+    const numbers = () => [statRow([['Beste uitslag', s.best ?? '–'], ['Veld verslagen', percent(s.beaten)], ['Uitval', percent(s.dnfRate)]]), el('p', { class: 'note' }, FIELD_NOTE), ...breakdowns(rows, false)];
+    out.replaceChildren(counts(s), tabs, ...{ results, numbers, rivals: duels }[tab]());
   }
   render();
   $('content').replaceChildren(el('p', { class: 'lead' }, p.clubSlug ? el('a', { href: `?club=${p.clubSlug}` }, p.club) : p.club || 'Geen club bekend'), flt.node, out);
@@ -89,10 +111,10 @@ async function club(slug) {
   const out = el('div');
   const flt = filters(c.races, render);
   let tab = 'results';
-  const tabs = el('div', { class: 'tabs' }, [['results', 'Uitslagen'], ['riders', 'Renners']].map(([k, t]) => el('button', { type: 'button', 'data-tab': k, onclick: () => { tab = k; render(); } }, t)));
+  const tabs = makeTabs([['results', 'Uitslagen'], ['riders', 'Renners'], ['numbers', 'Cijfers']], (k) => { tab = k; render(); });
   const riderLink = (r) => (r.riderId ? el('a', { href: `?rider=${r.riderId}` }, r.rider) : r.rider);
   function render() {
-    for (const b of tabs.children) b.setAttribute('aria-pressed', b.dataset.tab === tab);
+    markTab(tabs, tab);
     const rows = c.results.filter((r) => flt.fits(races.get(r.raceId)));
     const by = new Map();
     let list;
@@ -104,13 +126,14 @@ async function club(slug) {
           raceLine(r), el('span', { class: 'end' }, el('time', {}, date(r.date, 'num')), el('small', {}, `${r.field} aan de start`))),
         el('ul', { class: 'mini' }, rs.map((x) => el('li', {}, bib(x), riderLink(x), el('small', {}, formatTime(x.time))))));
       }, 'Geen uitslagen met deze filters.');
+    } else if (tab === 'numbers') {
+      list = breakdowns(rows.map((r) => ({ ...r, date: races.get(r.raceId).date, discipline: races.get(r.raceId).discipline })), true);
     } else {
       for (const r of rows) { const k = r.riderId ?? r.rider; by.set(k, [...(by.get(k) ?? []), r]); }
-      const people = [...by.values()].map((rs) => ({ r: rs[0], s: stats(rs) })).sort((a, b) => b.s.wins - a.s.wins || b.s.podiums - a.s.podiums || b.s.top10 - a.s.top10 || b.s.starts - a.s.starts || a.r.rider.localeCompare(b.r.rider, 'nl'));
-      list = [el('div', { class: 'scroll' }, el('table', { class: 'people' }, el('thead', {}, el('tr', {}, ['Renner', 'Starts', 'Zeges', 'Podiums', 'Top 10'].map((h, i) => el('th', { class: i ? 'num' : null }, h)))),
-        el('tbody', {}, people.map(({ r, s }) => el('tr', {}, el('td', {}, riderLink(r)), [s.starts, s.wins, s.podiums, s.top10].map((v) => el('td', { class: 'num' }, String(v))))))))];
+      const people = [...by.values()].map((rs) => ({ r: rs[0], s: stats(rs) })).sort((a, b) => byWins(a.s, b.s) || a.r.rider.localeCompare(b.r.rider, 'nl'));
+      list = [table(['Renner', 'Starts', 'Zeges', 'Podiums', 'Top 10'], people.map(({ r, s }) => [riderLink(r), s.starts, s.wins, s.podiums, s.top10]))];
     }
-    out.replaceChildren(statRow(stats(rows)), tabs, ...list);
+    out.replaceChildren(counts(stats(rows)), tabs, ...list);
   }
   render();
   $('content').replaceChildren(flt.node, out);

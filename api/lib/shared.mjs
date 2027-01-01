@@ -83,3 +83,29 @@ export function stats(results) {
   return { starts: results.filter((r) => r.status !== 'DNS').length, wins: pos.filter((p) => p === 1).length,
     podiums: pos.filter((p) => p <= 3).length, top10: pos.filter((p) => p <= 10).length };
 }
+
+// stats() plus best position, share of starts not finished, and the average share of the field left behind.
+// Times are left out on purpose: lapped riders often have a shorter time than the winner.
+export function profile(results) {
+  const s = stats(results);
+  const placed = results.filter((r) => r.position);
+  const beaten = placed.filter((r) => r.field > 1).map((r) => Math.min(1, Math.max(0, (r.field - r.position) / (r.field - 1))));
+  return { ...s, best: placed.length ? Math.min(...placed.map((r) => r.position)) : null,
+    dnfRate: s.starts ? results.filter((r) => r.status === 'DNF').length / s.starts : null,
+    beaten: beaten.length ? beaten.reduce((a, b) => a + b, 0) / beaten.length : null };
+}
+
+/** One profile per value of key(result), with the number of riders who started. */
+export function breakdown(results, key) {
+  const by = new Map();
+  for (const r of results) {
+    const k = key(r);
+    if (!by.has(k)) by.set(k, []);
+    by.get(k).push(r);
+  }
+  return [...by].map(([k, rs]) => ({ key: k, ...profile(rs), riders: new Set(rs.filter((r) => r.status !== 'DNS').map((r) => r.riderId ?? r.rider)).size }));
+}
+export const bySeason = (results) => breakdown(results, (r) => r.date.slice(0, 4)).sort((a, b) => b.key.localeCompare(a.key));
+
+// Order of rankings: wins, then podiums, top 10 and starts.
+export const byWins = (a, b) => b.wins - a.wins || b.podiums - a.podiums || b.top10 - a.top10 || b.starts - a.starts;

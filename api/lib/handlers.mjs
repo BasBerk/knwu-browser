@@ -32,6 +32,7 @@ export function createHandlers(read, now = Date.now) {
   return {
     async meta() { const m = await cached('meta.json'); return m ? ok(m, 60) : fail(503, 'Nog geen gegevens'); },
     async latest() { const items = await cached('latest.json'); return items ? ok({ items }) : fail(503, 'Nog geen gegevens'); },
+    async stats() { const groups = await cached('stats.json'); return groups ? ok({ groups }) : fail(503, 'Nog geen gegevens'); },
     async events({ query }) {
       const all = await cached('events.json');
       if (!all) return fail(503, 'Nog geen gegevens');
@@ -47,7 +48,7 @@ export function createHandlers(read, now = Date.now) {
   };
 }
 
-export const routes = { 'meta': 'meta', 'latest': 'latest', 'events': 'events', 'events/{id}': 'event', 'riders': 'riders', 'riders/{id}': 'rider', 'clubs': 'clubs', 'clubs/{id}': 'club' };
+export const routes = { 'meta': 'meta', 'latest': 'latest', 'stats': 'stats', 'events': 'events', 'events/{id}': 'event', 'riders': 'riders', 'riders/{id}': 'rider', 'clubs': 'clubs', 'clubs/{id}': 'club' };
 
 export const headers = (r) => ({
   'Content-Type': 'application/json; charset=utf-8',

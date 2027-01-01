@@ -117,3 +117,22 @@ test('validation', () => {
   assert.equal(problems({ ...base, previous }).length, 1);
   assert.equal(problems({ ...base, previous, force: true }).length, 0);
 });
+test('duels: at least 3, equal positions do not count, excluded riders are gone', () => {
+  const same = [row(), row({ personId: 2, personFullName: 'Ander' })];
+  const past = [1, 2, 3].map((id) => raw(id, `202${id + 3}-01-02T10:00:00`, rows));
+  const rivals = (races, excluded) => buildFiles({ upcoming: [], past: races, excluded }).get('riders/1.json').rivals;
+  assert.deepEqual(rivals([...past, raw(4, '2026-02-02T10:00:00', same)]), [{ id: 2, name: 'Ander', club: 'WV Test', met: 3, ahead: 3, behind: 0 }]);
+  assert.deepEqual(rivals([past[0], past[1], raw(4, '2026-02-02T10:00:00', same)]), []);
+  assert.deepEqual(rivals(past, [2]), []);
+});
+test('national overview per season and discipline', () => {
+  const past = [raw(1, '2025-01-02T10:00:00', rows), raw(2, '2026-03-02T10:00:00', rows)];
+  const groups = buildFiles({ upcoming: [], past }).get('stats.json');
+  assert.deepEqual(groups.map((g) => `${g.season}|${g.discipline}`), ['|', '|Veldrijden', '2025|', '2025|Veldrijden', '2026|', '2026|Veldrijden']);
+  const [all] = groups;
+  assert.deepEqual([all.races, all.starts, all.dnf, all.riders, all.clubs], [2, 6, 2, 2, 2]); // DNS is no start
+  assert.deepEqual(all.months.slice(0, 4), [3, 0, 3, 0]);
+  assert.deepEqual(all.topRiders.map((r) => [r.name, r.wins]), [['Test Renner', 2], ['Ander', 0]]);
+  assert.equal(all.topClubs[0].name, 'WV Test');
+  assert.ok(!JSON.stringify(buildFiles({ upcoming: [], past, excluded: [1] }).get('stats.json')).includes('Test Renner'));
+});
