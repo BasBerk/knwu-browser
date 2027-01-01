@@ -1,4 +1,4 @@
-import { api, date, el, kind, number, openEvent, percent, showUpdated, statRow, table } from './common.js';
+import { api, clubUrl, date, el, kind, number, openEvent, percent, riderUrl, showUpdated, statRow, table } from './common.js';
 import { overviewCard, shareButton } from './share.js';
 
 const content = document.getElementById('content');
@@ -36,9 +36,9 @@ function show(groups) {
       split.length > 1 && el('h2', {}, 'Starts per discipline'), split.length > 1 && bars(split.map((x) => [x.discipline, x.starts])),
       el('h2', {}, 'Renners met de meeste zeges'),
       el('p', { class: 'note' }, 'Alle categorieën tellen even zwaar, van jeugd tot elite. Bij evenveel zeges tellen podiums, dan top 10.'),
-      table(['Renner', 'Starts', 'Zeges', 'Podiums', 'Top 10'], g.topRiders.map((r) => [[el('a', { href: `/uitslagen.html?rider=${r.id}` }, r.name), club(r.club)], r.starts, r.wins, r.podiums, r.top10])),
+      table(['Renner', 'Starts', 'Zeges', 'Podiums', 'Top 10'], g.topRiders.map((r) => [[el('a', { href: riderUrl(r.id) }, r.name), club(r.club)], r.starts, r.wins, r.podiums, r.top10])),
       el('h2', {}, 'Clubs met de meeste starts'),
-      table(['Club', 'Starts', 'Zeges', 'Podiums', 'Top 10'], g.topClubs.map((c) => [el('a', { href: `/uitslagen.html?club=${c.slug}` }, c.name), c.starts, c.wins, c.podiums, c.top10])),
+      table(['Club', 'Starts', 'Zeges', 'Podiums', 'Top 10'], g.topClubs.map((c) => [el('a', { href: clubUrl(c.slug) }, c.name), c.starts, c.wins, c.podiums, c.top10])),
       el('h2', {}, 'Grootste startvelden'),
       el('ol', { class: 'rows' }, g.biggest.map((r) => el('li', {}, el('button', { type: 'button', class: `line k-${kind(r.discipline)}`, onclick: () => openEvent(r.eventId, { raceId: r.raceId }) },
         el('span', { class: 'body' }, el('strong', {}, r.event), el('span', { class: 'sub' }, [r.race, r.discipline].filter(Boolean).join(' · '))),

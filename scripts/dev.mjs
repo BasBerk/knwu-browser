@@ -22,6 +22,7 @@ createServer(async (req, res) => {
       return;
     }
     let path = normalize(decodeURIComponent(url.pathname));
+    path = config.routes.find((r) => r.rewrite && path.startsWith(r.route.replace('*', '')))?.rewrite ?? path;
     if (path.endsWith('/')) path += 'index.html';
     if (!extname(path)) path += '.html';
     const body = await readFile(join('site', path));

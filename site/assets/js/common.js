@@ -14,6 +14,18 @@ export function el(tag, props = {}, ...children) {
   return n;
 }
 
+// Addresses of rider and club pages. staticwebapp.config.json serves uitslagen.html for both.
+export const riderUrl = (id) => `/renner/${id}`;
+export const clubUrl = (slug) => `/club/${slug}`;
+/** Which profile an address shows: { type, id } or null. Also reads the older ?rider= and ?club= links. */
+export function profileOf({ pathname, search }) {
+  const path = pathname.match(/^\/(renner|club)\/([^/]+)\/?$/);
+  if (path) return { type: path[1], id: path[2] }; // still encoded
+  const q = new URLSearchParams(search);
+  for (const [key, type] of [['rider', 'renner'], ['club', 'club']]) if (q.has(key)) return { type, id: encodeURIComponent(q.get(key)) };
+  return null;
+}
+
 export async function api(path) {
   const res = await fetch(`/api/${path}`);
   if (!res.ok) throw Object.assign(new Error(`API ${res.status}`), { status: res.status });
@@ -66,8 +78,8 @@ export const bib = (r) => el('span', { class: `bib${r.position && r.position <= 
 function resultTable(race, focus) {
   const rows = race.results.map((r) => el('tr', { class: focus?.(r) ? 'me' : null },
     el('td', {}, bib(r)),
-    el('td', {}, r.riderId ? el('a', { href: `/uitslagen.html?rider=${r.riderId}` }, r.rider) : r.rider,
-      r.club && el('small', {}, r.clubSlug ? el('a', { href: `/uitslagen.html?club=${r.clubSlug}` }, r.club) : r.club)),
+    el('td', {}, r.riderId ? el('a', { href: riderUrl(r.riderId) }, r.rider) : r.rider,
+      r.club && el('small', {}, r.clubSlug ? el('a', { href: clubUrl(r.clubSlug) }, r.club) : r.club)),
     el('td', { class: 'num' }, formatTime(r.time))));
   return el('table', { class: 'results' }, el('thead', {}, el('tr', {}, el('th', {}, 'Pos.'), el('th', {}, 'Renner'), el('th', { class: 'num' }, 'Tijd'))), el('tbody', {}, rows));
 }
