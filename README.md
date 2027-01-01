@@ -1,4 +1,4 @@
-# knwu-browser
+# wielerkaart.nl
 
 Dutch cycling races on a map, and results per rider and club. The data comes from [mijn.knwu.nl](https://mijn.knwu.nl).
 
@@ -13,6 +13,9 @@ KNWU -> GitHub Actions -> storage account (raw, public) -> /api -> site (Azure S
 4. Run `gh workflow run import.yml` once. It fetches all results since `importFrom` in `config/settings.json` and takes a few hours. If it stops, start it again: it resumes.
 
 After that, `daily.yml` runs every night. It refreshes all upcoming events, and results of the last 14 days.
+
+## Sharing
+Rider, club and statistics pages have a share button. `site/assets/js/share.js` draws the image in the browser (1080x1920 story, 1080x1350 post) and passes it to the phone's share menu; no social network code is loaded. The images carry `siteName` from `site/assets/js/config.js`.
 
 ## Maintenance
 - **Remove a rider**: add the number from the rider page URL to `config/exclude.json`, push, and run `daily.yml`. The rider disappears from the site and the API. The private `raw` container still holds the source data.

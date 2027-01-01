@@ -179,6 +179,11 @@ tbody tr:last-child td { border-bottom: 0; }
 .results td:first-child { width: 62px; }
 .results td small { display: block; }
 .me td { background: #fff3b0; }
+.sharebtn { margin-left: auto; min-height: 38px; }
+.btn:disabled { opacity: .5; cursor: default; }
+.share .msg { padding: 0; margin: 0 0 12px; }
+.share .actions { margin: 14px 0; }
+.preview img { display: block; width: auto; height: auto; max-width: 100%; max-height: 62dvh; border-radius: 8px; border: 1px solid var(--line); }
 .foot { padding: 18px 20px; text-align: center; color: var(--soft); font-size: 15px; }
 .doc h2 { font-size: 27px; margin: 32px 0 8px; }
 .api dt { font: 600 16px/1.4 ui-monospace, monospace; margin-top: 14px; }
@@ -187,7 +192,7 @@ code { font-size: .92em; background: #e8eaee; border-radius: 3px; padding: 1px 4
 
 @media (max-width: 820px) {
   .top { gap: 10px; padding: 0 12px; }
-  .brand { font-size: 0; gap: 0; }
+  .brand { font-size: 22px; gap: 8px; }
   .top nav a { padding: 0 10px; }
   .updated { font-size: 12.5px; text-align: right; line-height: 1.2; max-width: 92px; }
   .cal { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
@@ -208,10 +213,15 @@ code { font-size: .92em; background: #e8eaee; border-radius: 3px; padding: 1px 4
   .stats div { padding: 10px; }
   .stats dd { font-size: 29px; }
 }
+/* Name and update time on the first line, menu on the second. */
+@media (max-width: 720px) {
+  .top { flex-wrap: wrap; gap: 0 10px; padding-top: 8px; }
+  .top nav { order: 1; flex-basis: 100%; margin: 0 -6px; }
+  .top nav a { padding: 0 6px; min-height: 44px; }
+  .updated { max-width: none; }
+}
 @media (max-width: 520px) {
-  .top { flex-wrap: wrap; gap: 0 6px; }
-  .top nav a { padding: 0 6px; min-height: 48px; font-size: 15px; }
-  .updated { flex-basis: 100%; max-width: none; padding-bottom: 6px; }
+  .sharebtn { margin-left: 0; }
   .bars { padding: 12px; }
   .bars li { grid-template-columns: 114px 1fr 48px; gap: 8px; }
 }
