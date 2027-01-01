@@ -19,6 +19,7 @@ Rider, club and statistics pages have a share button. `site/assets/js/share.js` 
 
 ## Maintenance
 - **Visitor statistics**: the Cloudflare Web Analytics snippet is set in the Azure portal (Static Web App, Configuration), not in this repository. The Content Security Policy in `site/staticwebapp.config.json` allows it.
+- **Page views per club and rider**: `daily.yml` reads them from Cloudflare and keeps one file per day in the private `raw` container (`views/`). Club figures are published, rider figures are not. This needs the secret `CLOUDFLARE_API_TOKEN` (Account, Account Analytics, Read) and the variable `CLOUDFLARE_ACCOUNT_ID`; without them the step is skipped. Cloudflare keeps full data for 7 days only, so fix a failing step within a week.
 - **Remove a rider**: add the number from the rider page URL to `config/exclude.json`, push, and run `daily.yml`. The rider disappears from the site and the API. The private `raw` container still holds the source data.
 - **API access expires after a year**: run `infra/setup.sh renew-sas`.
 - **GitHub pauses scheduled workflows** in public repositories after 60 days without activity. The site turns its update time yellow after 3 days without new data.

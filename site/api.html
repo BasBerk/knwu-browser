@@ -37,7 +37,7 @@
       <dt>GET /api/riders?q=</dt><dd>Zoekt renners op naam. Minstens 2 tekens, hoogstens 20 treffers.</dd>
       <dt>GET /api/riders/{id}</dt><dd>Alle uitslagen van een renner. <code>rivals</code> bevat de 10 renners tegen wie het vaakst is gereden, vanaf 3 duels: <code>met</code> is het aantal duels, <code>ahead</code> en <code>behind</code> hoe vaak de renner ervoor en erachter eindigde.</dd>
       <dt>GET /api/clubs?q=</dt><dd>Zoekt verenigingen op naam.</dd>
-      <dt>GET /api/clubs/{slug}</dt><dd>Alle uitslagen van een vereniging: <code>races</code> beschrijft de wedstrijden, <code>results</code> verwijst ernaar met <code>raceId</code>.</dd>
+      <dt>GET /api/clubs/{slug}</dt><dd>Alle uitslagen van een vereniging: <code>races</code> beschrijft de wedstrijden, <code>results</code> verwijst ernaar met <code>raceId</code>. <code>views</code> is hoe vaak de clubpagina is bekeken in de laatste 7, 30 en 365 dagen, met de drukste dag.</dd>
     </dl>
     <h2>Statistieken</h2>
     <dl class="api"><dt><a href="/api/stats">GET /api/stats</a></dt><dd>Aantallen, starts per maand en ranglijsten in <code>groups</code>, per seizoen en discipline. Een lege <code>season</code> of <code>discipline</code> staat voor alle.</dd></dl>

@@ -1,6 +1,7 @@
 // Raw KNWU records -> the public files. Every published field is named here; nothing is passed through.
 import { slugify } from '../../site/assets/js/shared.js';
 import { headToHead, overview } from './statistics.mjs';
+import { summarise } from './views.mjs';
 
 const text = (v) => (v == null ? '' : String(v)).replace(/\s+/g, ' ').trim();
 const entities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', euro: '€', eacute: 'é', euml: 'ë', egrave: 'è', iuml: 'ï', ouml: 'ö', ndash: '–', mdash: '—', rsquo: '’', lsquo: '‘', hellip: '…', bull: '•' };
@@ -79,7 +80,7 @@ const order = (a, b) => (a.position ?? 1e9) - (b.position ?? 1e9) || a.rider.loc
 const LATEST = 200; // races on the opening page of the results, plus the other races of the same events
 
 /** @returns {Map<string, object>} file name -> content */
-export function buildFiles({ upcoming, past, excluded = [], now = new Date() }) {
+export function buildFiles({ upcoming, past, excluded = [], views = [], now = new Date() }) {
   const files = new Map();
   const drop = new Set(excluded.map(Number));
   const riders = new Map();
@@ -143,12 +144,13 @@ export function buildFiles({ upcoming, past, excluded = [], now = new Date() }) 
   }
   const clubIndex = [];
   const clubNames = new Map();
+  const clubViews = summarise(views, 'clubs', now.toISOString().slice(0, 10)); // rider views stay private
   for (const c of [...clubs.values()].sort((a, b) => (a.slug < b.slug ? -1 : 1))) {
     const name = [...c.names].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0];
     const races = [...c.races.values()].sort(newest);
     const rank = new Map(races.map((r, i) => [r.raceId, i]));
     c.results.sort((a, b) => rank.get(a.raceId) - rank.get(b.raceId) || order(a, b));
-    files.set(`clubs/${c.slug}.json`, { slug: c.slug, name, races, results: c.results });
+    files.set(`clubs/${c.slug}.json`, { slug: c.slug, name, views: clubViews(c.slug), races, results: c.results });
     clubNames.set(c.slug, name);
     clubIndex.push({ slug: c.slug, name, results: c.results.length });
   }

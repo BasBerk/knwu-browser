@@ -32,6 +32,14 @@ jobs:
       - run: npm ci
       - run: test -n "$STORAGE_ACCOUNT" || { echo "Run infra/setup.sh first"; exit 1; }
       - run: node scripts/scrape.mjs --mode daily
+      - id: views
+        run: node scripts/views.mjs
+        continue-on-error: true # results still go out; the last step reports the failure
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       - run: node scripts/build.mjs
       - run: node scripts/validate.mjs
       - run: node scripts/publish.mjs
+      - if: steps.views.outcome == 'failure'
+        run: echo "Results are published, but reading page views failed"; exit 1
